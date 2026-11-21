@@ -1,6 +1,7 @@
 # MyChessBot Move Generator (Gigantua-style)
 
 A legal move generator for **MyChessBot**. It ports the *representation and style* of the reference engine **Gigantua** (`C:/dev/Gigantua`; 64-bit bitboards, shift-based pawn generation, templated helpers), but uses a simpler legality scheme (see Design Decisions). Verified against Stockfish via `C:/dev/perft_vs_stockfish.py`: 130/130 random positions match move-for-move at depths 4–5, and all 767 perft checks of the Gigantua oracle suite pass up to depth 6.
+(Vibe-Coded Summary, will change later)
 
 ## Board layout (MyChessBot convention)
 
