@@ -159,14 +159,12 @@ python C:/dev/perft_vs_stockfish.py \
 
    | position | depth | nodes        | MyChessBot      | Stockfish       |
    |----------|-------|--------------|-----------------|-----------------|
-   | startpos | 6     | 119,060,324  | 3.35 s (35 Mn/s)| 0.54 s (219 Mn/s) |
-   | kiwi     | 5     | 193,690,690  | 5.48 s (35 Mn/s)| 0.63 s (306 Mn/s) |
-   | midgame  | 5     | 164,075,551  | 4.59 s (36 Mn/s)| 0.55 s (299 Mn/s) |
-   | endgame  | 6     | 849,167,880  | 29.43 s (29 Mn/s)| 2.69 s (316 Mn/s) |
+   | startpos | 6     | 119,060,324  | 2.80s (42.5 Mn/s)| 0.54 s (219 Mn/s) |
+   | kiwi     | 5     | 193,690,690  | 4.97 s (39.0 Mn/s)| 0.63 s (306 Mn/s) |
+   | midgame  | 5     | 164,075,551  | 3.89 s (41.3 Mn/s)| 0.55 s (299 Mn/s) |
+   | endgame  | 6     | 849,167,880  | 21.14 s (40.2 Mn/s)| 2.69 s (316 Mn/s) |
 
    Stockfish is ~**8.4x faster** in raw perft throughput; node counts agreed on every run.
-   (-O3 over the earlier -O2 build gained only ~5%: movegen cost is dominated by
-   make/unmake + attack recomputation, not instruction scheduling.)
    The magic-bitboard rewrite left throughput essentially unchanged (geomean 8.35x vs
    8.3x pre-rewrite): startpos/kiwi/midgame ticked up ~5%, endgame d6 slipped ~15%
    — the ~1 MB flat attack tables add random L2 loads where ray walks were pure ALU.
