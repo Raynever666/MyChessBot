@@ -1,9 +1,8 @@
 #pragma once
-#include "Bitboard.h"
 #include <string>
 
 // Internal move representation. UCI strings are only produced at the CLI edge;
-// the engine core operates exclusively on Move objects via Board::move/unmake.
+// the engine core operates exclusively on Move objects via Board::move/unmove.
 struct Move {
     unsigned from   : 6; // square index a1=0 .. h8=63
     unsigned to     : 6;
@@ -13,8 +12,8 @@ struct Move {
     int      castle : 2; // +1 kingside, -1 queenside, 0 none
 
     constexpr Move() : from(0), to(0), pc(0), promo(0), ep(0), castle(0) {}
-    constexpr Move(int f, int t, int piece)
-        : from(f & 63), to(t & 63), pc(piece & 15), promo(0), ep(0), castle(0) {}
+    constexpr Move(int from, int to, int piece)
+        : from(from & 63), to(to & 63), pc(piece & 15), promo(0), ep(0), castle(0) {}
 
     bool isPromo() const { return promo != 0; }
     bool isEp()    const { return ep != 0; }

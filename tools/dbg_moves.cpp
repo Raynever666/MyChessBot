@@ -10,7 +10,7 @@ static void dump(const char* label, int from, int to) {
     Move m(from, to, WP);
     b.move(m);
     std::printf("%s -> FEN: %s\n", label, b.toFen().c_str());
-    Move out[256];
+    Move out[218];
     int n = genLegal(b, out);
     for (int i = 0; i < n; ++i) {
         if (i) std::printf(", ");

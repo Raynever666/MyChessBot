@@ -75,15 +75,20 @@ def validate_fens(fens):
 def run_mine(mine_exe, fen, depth):
     """Wall-clock a fresh MyChessBot perft invocation. Returns (seconds, nodes)."""
     t0 = time.perf_counter()
-    p = subprocess.run(
+    p = subprocess.Popen(
         [mine_exe, "perft", str(depth), fen],
-        capture_output=True, text=True, timeout=RUN_TIMEOUT_S)
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    try:
+        out, _ = p.communicate(timeout=RUN_TIMEOUT_S)
+    except subprocess.TimeoutExpired:
+        p.kill()
+        raise
     dt = time.perf_counter() - t0
     if p.returncode != 0:
-        raise RuntimeError(f"MyChessBot failed ({p.returncode}):\n{p.stderr[-2000:]}")
-    m = NODES_RE.search(p.stdout)
+        raise RuntimeError(f"MyChessBot failed ({p.returncode}):\n{out[-2000:]}")
+    m = NODES_RE.search(out)
     if not m:
-        raise RuntimeError("MyChessBot output missing 'Nodes searched':\n" + p.stdout[-2000:])
+        raise RuntimeError("MyChessBot output missing 'Nodes searched':\n" + out[-2000:])
     return dt, int(m.group(1))
 
 
@@ -128,7 +133,7 @@ def bench_one(runner, exe, fen, depth, warmup, iters):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--mine", default=str(ROOT / "build" / "MyChessBot.exe"))
+    ap.add_argument("--mine", default=str(ROOT / "__build" / "MyChessBot.exe"))
     ap.add_argument("--stockfish", default=r"C:/dev/stockfish-windows-x86-64-universal.exe")
     ap.add_argument("--warmup", type=int, default=1)
     ap.add_argument("--iterations", type=int, default=2)

@@ -1,6 +1,8 @@
 #include "Movegen.h"
-#include "Moves.h"
+#include <corecrt_memory.h>
 #include <cstdint>
+#include <cstring>
+#include "Moves.h"
 
 namespace {
 
@@ -12,48 +14,61 @@ namespace {
 template <bool W>
 void genPawns(const Board& b, Move* out, int& n) {
     const U64 p = b.m_bb[W ? WP : BP];
-    if (!p) return;
-    const U64 occ   = b.occAll;
+    if (!p)
+        return;
+    const U64 occ = b.occAll;
     const U64 enemy = W ? b.occB : b.occW;
 
     auto addPush = [&](int s, int t) {
         // Source-rank check in bitboard ranks: white pawns promote pushing from
         // rank 7 (r==6); black pawns promoting push from rank 2 (r==1).
         if ((W && (s >> 3) == 6) || (!W && (s >> 3) == 1)) {
-            for (unsigned pr = 1; pr <= 4; ++pr) { // N,B,R,Q typeOf indices
+            for (unsigned pr = 1; pr <= 4; ++pr) {  // N,B,R,Q typeOf indices
                 Move m(s, t, W ? WP : BP);
                 m.promo = pr;
                 out[n++] = m;
             }
-        } else {
+        } 
+        
+        else {
             out[n++] = Move(s, t, W ? WP : BP);
         }
     };
 
     U64 pp = p;
     while (pp) {
+        // counts the number of trailing 0-bits
         int s = __builtin_ctzll(pp);
+
         pp &= pp - 1;
-        int f = s & 7, r = s >> 3;
+        int file = s & 7, rank = s >> 3;
 
         // Rank guards keep every shift in-bounds even for illegal FENs that
         // place pawns on rank 1/8 (perft never reaches such positions).
         if (W) {
             // single push
-            if (r < 7 && !(occ & BIT(s + 8))) addPush(s, s + 8);
-            // double push from rank 2 only (bitboard r==1)
-            if (r == 1 && !(occ & (BIT(s + 8) | BIT(s + 16)))) out[n++] = Move(s, s + 16, WP);
+            if (rank < 7 && !(occ & BIT(s + 8)))
+                addPush(s, s + 8);
+            // double push from rank 2 only
+            if (rank == 1 && !(occ & (BIT(s + 8) | BIT(s + 16))))
+                addPush(s, s + 16);
             // captures: toward h-file is s+9 (f<7), toward a-file is s+7 (f>0)
-            if (r < 7 && f < 7 && (enemy & BIT(s + 9))) addPush(s, s + 9);
-            if (r < 7 && f > 0 && (enemy & BIT(s + 7))) addPush(s, s + 7);
+            if (rank < 7 && file < 7 && (enemy & BIT(s + 9)))
+                addPush(s, s + 9);
+            if (rank < 7 && file > 0 && (enemy & BIT(s + 7)))
+                addPush(s, s + 7);
         } else {
             // single push
-            if (r > 0 && !(occ & BIT(s - 8))) addPush(s, s - 8);
+            if (rank > 0 && !(occ & BIT(s - 8)))
+                addPush(s, s - 8);
             // double push from rank 7 only
-            if (r == 6 && !(occ & (BIT(s - 8) | BIT(s - 16)))) out[n++] = Move(s, s - 16, BP);
+            if (rank == 6 && !(occ & (BIT(s - 8) | BIT(s - 16))))
+                addPush(s, s - 16);
             // captures: toward h-file is s-7 (f<7), toward a-file is s-9 (f>0)
-            if (r > 0 && f < 7 && (enemy & BIT(s - 7))) addPush(s, s - 7);
-            if (r > 0 && f > 0 && (enemy & BIT(s - 9))) addPush(s, s - 9);
+            if (rank > 0 && file < 7 && (enemy & BIT(s - 7)))
+                addPush(s, s - 7);
+            if (rank > 0 && file > 0 && (enemy & BIT(s - 9)))
+                addPush(s, s - 9);
         }
     }
 
@@ -74,17 +89,26 @@ void genPawns(const Board& b, Move* out, int& n) {
 template <bool W>
 void genStep(const Board& b, int code, const U64 mask[64], Move* out, int& n) {
     U64 m = b.m_bb[code];
-    if (!m) return;
-    const U64 occ   = b.occAll;
+    if (!m)
+        return;
+    const U64 occ = b.occAll;
     const U64 enemy = W ? b.occB : b.occW;
     while (m) {
         int s = __builtin_ctzll(m);
         m &= m - 1;
         U64 tg = mask[s];
         U64 quiet = tg & ~occ;
-        while (quiet) { int t = __builtin_ctzll(quiet); quiet &= quiet - 1; out[n++] = Move(s, t, code); }
+        while (quiet) {
+            int t = __builtin_ctzll(quiet);
+            quiet &= quiet - 1;
+            out[n++] = Move(s, t, code);
+        }
         U64 caps = tg & enemy;
-        while (caps)  { int t = __builtin_ctzll(caps);  caps  &= caps  - 1; out[n++] = Move(s, t, code); }
+        while (caps) {
+            int t = __builtin_ctzll(caps);
+            caps &= caps - 1;
+            out[n++] = Move(s, t, code);
+        }
     }
 }
 
@@ -94,8 +118,9 @@ enum { SLIDER_ROOK = 1u, SLIDER_BISHOP = 2u };
 template <bool W>
 void genSlider(const Board& b, int code, unsigned lines, Move* out, int& n) {
     U64 m = b.m_bb[code];
-    if (!m) return;
-    const U64 occ   = b.occAll;
+    if (!m)
+        return;
+    const U64 occ = b.occAll;
     const U64 enemy = W ? b.occB : b.occW;
     while (m) {
         int s = __builtin_ctzll(m);
@@ -103,11 +128,20 @@ void genSlider(const Board& b, int code, unsigned lines, Move* out, int& n) {
         // Magic bitboards: attacked squares including the first blocker per ray
         // (Stockfish convention). Quiet moves stop before blockers, captures hit them.
         U64 atk = (lines & SLIDER_ROOK) ? magic::rookAtk(s, occ) : 0;
-        if (lines & SLIDER_BISHOP) atk |= magic::bishopAtk(s, occ);
+        if (lines & SLIDER_BISHOP)
+            atk |= magic::bishopAtk(s, occ);
         U64 quiet = atk & ~occ;
-        while (quiet) { int t = __builtin_ctzll(quiet); quiet &= quiet - 1; out[n++] = Move(s, t, code); }
+        while (quiet) {
+            int t = __builtin_ctzll(quiet);
+            quiet &= quiet - 1;
+            out[n++] = Move(s, t, code);
+        }
         U64 caps = atk & enemy;
-        while (caps)  { int t = __builtin_ctzll(caps);  caps  &= caps  - 1; out[n++] = Move(s, t, code); }
+        while (caps) {
+            int t = __builtin_ctzll(caps);
+            caps &= caps - 1;
+            out[n++] = Move(s, t, code);
+        }
     }
 }
 
@@ -115,29 +149,41 @@ template <bool W>
 void genCastling(const Board& b, Move* out, int& n) {
     if (W) {
         const U64 wr = b.m_bb[WR];
-        auto notAttacked = [&](int sq) { return !b.sqAttacked<false>(sq); }; // attacked by black?
-        if ((b.castling & 1) && b.kingW == E1 && (wr & BIT(H1)) != 0
-            && !(b.occAll & (BIT(F1) | BIT(G1)))
-            && notAttacked(E1) && notAttacked(F1) && notAttacked(G1)) {
-            Move m(E1, G1, WK); m.castle = +1; out[n++] = m;
+        auto notAttacked = [&](int sq) {
+            return !b.sqAttacked<false>(sq);
+        };  // attacked by black?
+        if ((b.castling & 1) && b.kingW == E1 && (wr & BIT(H1)) != 0 &&
+            !(b.occAll & (BIT(F1) | BIT(G1))) && notAttacked(E1) &&
+            notAttacked(F1) && notAttacked(G1)) {
+            Move m(E1, G1, WK);
+            m.castle = +1;
+            out[n++] = m;
         }
-        if ((b.castling & 2) && b.kingW == E1 && (wr & BIT(A1)) != 0
-            && !(b.occAll & (BIT(B1) | BIT(C1) | BIT(D1)))
-            && notAttacked(E1) && notAttacked(D1) && notAttacked(C1)) {
-            Move m(E1, C1, WK); m.castle = -1; out[n++] = m;
+        if ((b.castling & 2) && b.kingW == E1 && (wr & BIT(A1)) != 0 &&
+            !(b.occAll & (BIT(B1) | BIT(C1) | BIT(D1))) && notAttacked(E1) &&
+            notAttacked(D1) && notAttacked(C1)) {
+            Move m(E1, C1, WK);
+            m.castle = -1;
+            out[n++] = m;
         }
     } else {
         const U64 br = b.m_bb[BR];
-        auto notAttacked = [&](int sq) { return !b.sqAttacked<true>(sq); };  // attacked by white?
-        if ((b.castling & 4) && b.kingB == E8 && (br & BIT(H8)) != 0
-            && !(b.occAll & (BIT(F8) | BIT(G8)))
-            && notAttacked(E8) && notAttacked(F8) && notAttacked(G8)) {
-            Move m(E8, G8, BK); m.castle = +1; out[n++] = m;
+        auto notAttacked = [&](int sq) {
+            return !b.sqAttacked<true>(sq);
+        };  // attacked by white?
+        if ((b.castling & 4) && b.kingB == E8 && (br & BIT(H8)) != 0 &&
+            !(b.occAll & (BIT(F8) | BIT(G8))) && notAttacked(E8) &&
+            notAttacked(F8) && notAttacked(G8)) {
+            Move m(E8, G8, BK);
+            m.castle = +1;
+            out[n++] = m;
         }
-        if ((b.castling & 8) && b.kingB == E8 && (br & BIT(A8)) != 0
-            && !(b.occAll & (BIT(B8) | BIT(C8) | BIT(D8)))
-            && notAttacked(E8) && notAttacked(D8) && notAttacked(C8)) {
-            Move m(E8, C8, BK); m.castle = -1; out[n++] = m;
+        if ((b.castling & 8) && b.kingB == E8 && (br & BIT(A8)) != 0 &&
+            !(b.occAll & (BIT(B8) | BIT(C8) | BIT(D8))) && notAttacked(E8) &&
+            notAttacked(D8) && notAttacked(C8)) {
+            Move m(E8, C8, BK);
+            m.castle = -1;
+            out[n++] = m;
         }
     }
 }
@@ -153,7 +199,9 @@ int genPseudo(const Board& b, Move* out) {
         genSlider<true>(b, WQ, SLIDER_ROOK | SLIDER_BISHOP, out, n);
         genStep<true>(b, WK, AT().king, out, n);
         genCastling<true>(b, out, n);
-    } else {
+    }
+
+    else {
         genPawns<false>(b, out, n);
         genStep<false>(b, BN, AT().knight, out, n);
         genSlider<false>(b, BB, SLIDER_BISHOP, out, n);
@@ -165,34 +213,49 @@ int genPseudo(const Board& b, Move* out) {
     return n;
 }
 
-} // namespace
+}  // namespace
 
 int genLegal(Board& b, Move* out) {
-    int n = b.whiteToMove ? genPseudo<true>(b, out) : genPseudo<false>(b, out);
+    Move pseudoLegalMoves[1024];
+    int n = b.whiteToMove ? genPseudo<true>(b, pseudoLegalMoves) : genPseudo<false>(b, pseudoLegalMoves);
 
-    // Legality filter: make the move and check that our own king is not left
-    // attacked. This replaces Gigantua's pin/checkmask/X-ray filtering — same
-    // result set, far less special-case machinery (no EP-pin corner cases).
+    // TODO Legality filter:
+    // • Verify the king is currently attacked.
+    // • See if any adjacent square is unoccupied (or captureble) and not attacked by the opponent.
+    // • If there is one attacker, check if any friendly piece can capture the attacker or block a sliding line between the attacker and the king. (If there are two attackers, only moving the king can resolve the check.)
+    // • If none of these are possible, it is checkmate.
     bool wMover = b.whiteToMove;
     int k = 0;
     for (int i = 0; i < n; ++i) {
-        Move m = out[i];
+        Move m = pseudoLegalMoves[i];
         b.move(m);
-        if (!b.sideInCheck(wMover)) out[k++] = m;
-        b.unmake();
+        if (!b.sideInCheck(wMover)) {
+            out[k] = m;
+            k++;
+        }
+        b.unmove();
+
+    //     // sideInCheck is True if the king is currently attacked (checked) by opponent.
+    //     if (!b.sideInCheck(wMover)) {
+    //         // check if adjacent sq are unoccupied
+    //         genStep<false>(b, BK, AT().king, out, n);
+    //     }
+
+
     }
     return k;
 }
 
 std::uint64_t perft(Board& b, int depth) {
-    if (depth == 0) return 1; // count every leaf position
-    Move mv[256];
+    if (depth == 0)
+        return 1;  // count every leaf position
+    Move mv[218];
     int n = genLegal(b, mv);
     std::uint64_t total = 0;
     for (int i = 0; i < n; ++i) {
         b.move(mv[i]);
         total += perft(b, depth - 1);
-        b.unmake();
+        b.unmove();
     }
     return total;
 }

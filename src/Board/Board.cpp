@@ -1,4 +1,5 @@
 #include "Board.h"
+#include "MagicTables.h"
 #include "Moves.h"
 #include <cctype>
 #include <cstdio>
@@ -11,7 +12,7 @@ int Board::pieceAt(int s) const {
 }
 
 // ---------------------------------------------------------------------------
-// make / unmake — the internal move API. All state changes are gathered before
+// make / unmove — the internal move API. All state changes are gathered before
 // mutation so that EP captures, promotions and castling all restore exactly.
 // ---------------------------------------------------------------------------
 
@@ -93,7 +94,7 @@ void Board::move(const Move& m) {
     whiteToMove = !w;
 }
 
-void Board::unmake() {
+void Board::unmove() {
     Hist h = hist_.back();
     hist_.pop_back();
     const Move& m = h.mv;

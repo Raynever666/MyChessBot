@@ -68,8 +68,9 @@ C:/dev/MyChessBot/
                           wPawnAtk/bPawnAtk[64] (slider rays live in MagicTables.h)
   src/MagicTables.h       GENERATED — magic bitboard tables: per-square Info{mask,magic,
                           shift,offset} arrays + flat bishopAttacks[5248]/rookAttacks[102400],
-                          namespace magic with inline rookAtk/bishopAtk(s,occ) helpers;
-                          do not edit — regenerate with tools/make_magic.py
+                          namespace magic with inline rookAtk/bishopAtk(s,occ) helpers that
+                          __builtin_prefetch their table entry before loading; do not edit —
+                          regenerate with tools/make_magic.py
   src/Board/Board.h       Board class: public m_bb[12] + occW/occB/occAll, side-to-move,
                           castling bits KQkq=1,2,4,8, epSquare, halfmoveClock, kingW/B;
                           setFen/toFen/pieceAt/move/unmake (history stack incl. EP cap,
@@ -159,10 +160,10 @@ python C:/dev/perft_vs_stockfish.py \
 
    | position | depth | nodes        | MyChessBot      | Stockfish       |
    |----------|-------|--------------|-----------------|-----------------|
-   | startpos | 6     | 119,060,324  | 2.80s (42.5 Mn/s)| 0.54 s (219 Mn/s) |
-   | kiwi     | 5     | 193,690,690  | 4.97 s (39.0 Mn/s)| 0.63 s (306 Mn/s) |
-   | midgame  | 5     | 164,075,551  | 3.89 s (41.3 Mn/s)| 0.55 s (299 Mn/s) |
-   | endgame  | 6     | 849,167,880  | 21.14 s (40.2 Mn/s)| 2.69 s (316 Mn/s) |
+   | startpos | 6     | 119,060,324  | 2.75s (43.2 Mn/s)| 0.54 s (219 Mn/s) |
+   | kiwi     | 5     | 193,690,690  | 4.96 s (39.0 Mn/s)| 0.63 s (306 Mn/s) |
+   | midgame  | 5     | 164,075,551  | 3.94 s (41.6 Mn/s)| 0.55 s (299 Mn/s) |
+   | endgame  | 6     | 849,167,880  | 20.95 s (40.5 Mn/s)| 2.69 s (316 Mn/s) |
 
    Stockfish is ~**8.4x faster** in raw perft throughput; node counts agreed on every run.
    The magic-bitboard rewrite left throughput essentially unchanged (geomean 8.35x vs
