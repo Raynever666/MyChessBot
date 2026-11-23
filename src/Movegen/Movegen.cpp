@@ -223,40 +223,13 @@ int genLegal(Board& b, Move* out) {
     int n = b.whiteToMove ? genPseudo<true>(b, pseudoLegalMoves) : genPseudo<false>(b, pseudoLegalMoves);
 
     // TODO Legality filter:
-    // quiet move and check if that move places our (white or black) king at check
+    // implement pinmask 
     bool isItWhiteToMove = b.whiteToMove;
     int k = 0;
-
     for (int i = 0; i < n; ++i) {
-        Move m = pseudoLegalMoves[i];
-        Board tmpBoard = b;
-
-        // const U64 quietMoveMask = b.occAll ^= sqToBitBoard(m.from) | sqToBitBoard(m.to);
-
-        // const U64 enemyAtkMask = AT().king
-
-        // adjust king pos if we move ours
-        // U64 ourKingMask = 0;
-        // if (m.pc == isItWhiteToMove ? WK : BK) {
-        //     ourKingMask = sqToBitBoard(m.to);
-        // } else {
-        //     ourKingMask = isItWhiteToMove ? b.bitBoard[WK] : b.bitBoard[BK];
-        // }
-
-        // if (!(isItWhiteToMove ? sqAttacked<true>(kingW) : sqAttacked<false>(kingB))) {
-        //     out[k] = m;
-        //     k++;
-        // }
-
-        // tmpBoard.moveOnlyBitBoard(m);
-        // if (!b.sideInCheck(isItWhiteToMove)) {
-        //     out[k] = m;
-        //     k++;
-        // }
-
-        b.move(m);
+        b.move(pseudoLegalMoves[i]);
         if (!b.sideInCheck(isItWhiteToMove)) {
-            out[k] = m;
+            out[k] = pseudoLegalMoves[i];
             k++;
         }
         b.unmove();
@@ -267,7 +240,7 @@ int genLegal(Board& b, Move* out) {
 std::uint64_t perft(Board& b, int depth) {
     if (depth == 0)
         return 1;  // count every leaf position
-    Move mv[218];
+    Move mv[256];
     int n = genLegal(b, mv);
     std::uint64_t total = 0;
     for (int i = 0; i < n; ++i) {

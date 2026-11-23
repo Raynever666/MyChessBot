@@ -165,7 +165,7 @@ python C:/dev/perft_vs_stockfish.py \
    | midgame  | 5     | 164,075,551  | 3.94 s (41.6 Mn/s)| 0.55 s (299 Mn/s) |
    | endgame  | 6     | 849,167,880  | 20.95 s (40.5 Mn/s)| 2.69 s (316 Mn/s) |
 
-   Stockfish is ~**8.4x faster** in raw perft throughput; node counts agreed on every run.
+   Stockfish is ~**6.8x faster** in raw perft throughput; node counts agreed on every run.
    The magic-bitboard rewrite left throughput essentially unchanged (geomean 8.35x vs
    8.3x pre-rewrite): startpos/kiwi/midgame ticked up ~5%, endgame d6 slipped ~15%
    — the ~1 MB flat attack tables add random L2 loads where ray walks were pure ALU.
