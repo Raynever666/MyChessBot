@@ -9,7 +9,7 @@
 class Board {
    public:
     // Piece bitboards indexed by WP..BK (exposed for a future eval function).
-    U64 m_bb[12] = {};
+    U64 bitBoard[12] = {};
     U64 occW = 0, occB = 0, occAll = 0;
     bool whiteToMove = true;
     int castling = 0;   // bitmask: K=1 Q=2 k=4 q=8 (UCI order)
@@ -22,7 +22,8 @@ class Board {
 
     int pieceAt(int s) const;  // WP..BK or -1
 
-    void move(const Move& m);  // make — internal API, no UCI strings involved
+    void moveOnlyBitBoard(const Move& m); // move only the bitboard state
+    void move(const Move& m);  // move — internal API, no UCI strings involved
     void unmove();             // exact inverse of the last move()
 
     // Is square s attacked by pieces of side `byWhite`? Templated so the compiler
@@ -35,10 +36,10 @@ class Board {
         // the rook-attack set computed from s.
 
         if (ByWhite) {
-            if ((m_bb[WP] & AT().wPawnAtk[s]) | (m_bb[WN] & AT().knight[s]) |
-                (m_bb[WK] & AT().king[s]) |
-                ((m_bb[WR] | m_bb[WQ]) & magic::rookAtk(s, occAll)) |
-                (m_bb[WB] | m_bb[WQ]) & magic::bishopAtk(s, occAll)) {
+            if ((bitBoard[WP] & AT().wPawnAtk[s]) | (bitBoard[WN] & AT().knight[s]) |
+                (bitBoard[WK] & AT().king[s]) |
+                ((bitBoard[WR] | bitBoard[WQ]) & magic::rookAtk(s, occAll)) |
+                (bitBoard[WB] | bitBoard[WQ]) & magic::bishopAtk(s, occAll)) {
                 return true;
             } else {
                 return false;
@@ -47,10 +48,10 @@ class Board {
         }
 
         else {
-            if ((m_bb[BP] & AT().bPawnAtk[s]) | (m_bb[BN] & AT().knight[s]) |
-                (m_bb[BK] & AT().king[s]) |
-                ((m_bb[BR] | m_bb[BQ]) & magic::rookAtk(s, occAll)) |
-                (m_bb[BB] | m_bb[BQ]) & magic::bishopAtk(s, occAll)) {
+            if ((bitBoard[BP] & AT().bPawnAtk[s]) | (bitBoard[BN] & AT().knight[s]) |
+                (bitBoard[BK] & AT().king[s]) |
+                ((bitBoard[BR] | bitBoard[BQ]) & magic::rookAtk(s, occAll)) |
+                (bitBoard[BB] | bitBoard[BQ]) & magic::bishopAtk(s, occAll)) {
                 return true;
             } else {
                 return false;

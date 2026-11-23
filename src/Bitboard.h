@@ -10,10 +10,13 @@
 
 using U64 = std::uint64_t;
 
+// output square index with file and rank
 inline constexpr int SQ(int f, int r) {
     return r * 8 + f;
-}  // file a..h -> 0..7, rank 1..8 -> 0..7
-constexpr U64 BIT(int s) {
+}  
+
+// output U64 bitboard mask with a square index
+constexpr U64 sqToBitBoard(int s) {
     return 1ULL << s;
 }
 
@@ -35,20 +38,20 @@ inline constexpr U64 rankMask(int r) {
     return 0xFFULL << (8 * r);
 }
 
-// Piece codes: white first, then black. typeOf(p) % 6 -> P,N,B,R,Q,K = 0..5.
+// Piece codes: white first, then black. typeOf(p) % 6 -> P,N,B,R,Q,K = 0->5.
 enum Piece : int {
-    WP = 0,    // White Pawn
-    WN = 1,    // White Knight
-    WB = 2,    // White Bishop
-    WR = 3,    // White Rook
-    WQ = 4,    // White Queen
-    WK = 5,    // White King
-    BP = 6,    // Black Pawn
-    BN = 7,    // Black Knight
-    BB = 8,    // Black Bishop
-    BR = 9,    // Black Rook
-    BQ = 10,   // Black Queen
-    BK = 11    // Black King
+    WP = 0,   // White Pawn
+    WN = 1,   // White Knight
+    WB = 2,   // White Bishop
+    WR = 3,   // White Rook
+    WQ = 4,   // White Queen
+    WK = 5,   // White King
+    BP = 6,   // Black Pawn
+    BN = 7,   // Black Knight
+    BB = 8,   // Black Bishop
+    BR = 9,   // Black Rook
+    BQ = 10,  // Black Queen
+    BK = 11   // Black King
 };
 
 inline constexpr bool isWhite(int p) {
@@ -56,4 +59,4 @@ inline constexpr bool isWhite(int p) {
 }
 inline constexpr int typeOf(int p) {
     return p % 6;
-}  // P,N,B,R,Q,K -> 0..5 (K unused in practice)
+}  // P,N,B,R,Q,K -> 0->5 (K unused in practice)

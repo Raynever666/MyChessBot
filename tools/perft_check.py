@@ -15,7 +15,7 @@ separately for startpos/KiwiPete etc.
 import argparse, pathlib, re, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent   # .../tmp/MyChessBot
-EXE = ROOT / "build" / "MyChessBot.exe"
+EXE = ROOT / "__build" / "MyChessBot.exe"
 ORACLE = pathlib.Path(__file__).parent / "oracle.txt"
 
 DIVIDE_RE = re.compile(r"^\s*([a-h][1-8][a-h][1-8][qrbn]?)\s*:\s*(\d+)\s*$")

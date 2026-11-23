@@ -6,8 +6,8 @@
 #include <cstdlib>
 
 int Board::pieceAt(int s) const {
-    U64 b = BIT(s);
-    for (int i = 0; i < 12; ++i) if (m_bb[i] & b) return i;
+    U64 b = sqToBitBoard(s);
+    for (int i = 0; i < 12; ++i) if (bitBoard[i] & b) return i;
     return -1;
 }
 
@@ -27,7 +27,7 @@ void Board::move(const Move& m) {
     if (m.isEp()) {
         h.capSq = w ? epSquare - 8 : epSquare + 8; // the captured pawn's square
         h.captured = w ? BP : WP;                  // EP always removes an enemy pawn
-    } else if (occAll & BIT(to)) {
+    } else if (occAll & sqToBitBoard(to)) {
         h.capSq = to;
         h.captured = pieceAt(to);
     }
@@ -37,34 +37,34 @@ void Board::move(const Move& m) {
     h.prevHalfmove = halfmoveClock;
     hist_.push_back(h);
 
-    U64 bf = BIT(from), bt = BIT(to);
+    U64 bf = sqToBitBoard(from), bt = sqToBitBoard(to);
 
     // --- moving piece: from -> to (or promotion) ---
-    m_bb[pc] &= ~bf;
+    bitBoard[pc] &= ~bf;
     sideOcc(w) &= ~bf;
     if (m.isPromo()) {
         int pcode = w ? (int)m.promo : 6 + (int)m.promo; // typeOf index -> mover's color code
-        m_bb[pcode] |= bt;
+        bitBoard[pcode] |= bt;
     } else {
-        m_bb[pc] |= bt;
+        bitBoard[pc] |= bt;
     }
     sideOcc(w) |= bt;
 
     // --- castling: the rook jumps too (king move itself handled above) ---
     if (m.isCastle()) {
         int rcode = w ? WR : BR;
-        U64 rb  = BIT(w ? (m.castle > 0 ? H1 : A1) : (m.castle > 0 ? H8 : A8)); // rook's home square
-        U64 rbt = BIT(w ? (m.castle > 0 ? F1 : D1) : (m.castle > 0 ? F8 : D8)); // where it lands
-        m_bb[rcode] &= ~rb;
+        U64 rb  = sqToBitBoard(w ? (m.castle > 0 ? H1 : A1) : (m.castle > 0 ? H8 : A8)); // rook's home square
+        U64 rbt = sqToBitBoard(w ? (m.castle > 0 ? F1 : D1) : (m.castle > 0 ? F8 : D8)); // where it lands
+        bitBoard[rcode] &= ~rb;
         sideOcc(w) &= ~rb;
-        m_bb[rcode] |= rbt;
+        bitBoard[rcode] |= rbt;
         sideOcc(w) |= rbt;
     }
 
     // --- captured piece removed from its square ---
     if (h.capSq >= 0) {
-        U64 cb = BIT(h.capSq);
-        m_bb[h.captured] &= ~cb;
+        U64 cb = sqToBitBoard(h.capSq);
+        bitBoard[h.captured] &= ~cb;
         sideOcc(!w) &= ~cb;
     }
 
@@ -101,34 +101,34 @@ void Board::unmove() {
     int from = m.from, to = m.to, pc = m.pc;
     bool w = h.wasWhite;
 
-    U64 bf = BIT(from), bt = BIT(to);
+    U64 bf = sqToBitBoard(from), bt = sqToBitBoard(to);
 
     // --- moving piece back to 'from' (pawn restored if it was a promotion) ---
     if (m.isPromo()) {
         int pcode = w ? (int)m.promo : 6 + (int)m.promo;
-        m_bb[pcode] &= ~bt;   // remove the promoted piece
+        bitBoard[pcode] &= ~bt;   // remove the promoted piece
     } else {
-        m_bb[pc] &= ~bt;
+        bitBoard[pc] &= ~bt;
     }
     sideOcc(w) &= ~bt;        // destination no longer occupied by our mover
-    m_bb[pc] |= bf;           // pc is WP/BP for promotions, so this restores the pawn too
+    bitBoard[pc] |= bf;           // pc is WP/BP for promotions, so this restores the pawn too
     sideOcc(w) |= bf;
 
     // --- castling: rook back to its home square ---
     if (m.isCastle()) {
         int rcode = w ? WR : BR;
-        U64 rb  = BIT(w ? (m.castle > 0 ? H1 : A1) : (m.castle > 0 ? H8 : A8));
-        U64 rbt = BIT(w ? (m.castle > 0 ? F1 : D1) : (m.castle > 0 ? F8 : D8));
-        m_bb[rcode] &= ~rbt;
+        U64 rb  = sqToBitBoard(w ? (m.castle > 0 ? H1 : A1) : (m.castle > 0 ? H8 : A8));
+        U64 rbt = sqToBitBoard(w ? (m.castle > 0 ? F1 : D1) : (m.castle > 0 ? F8 : D8));
+        bitBoard[rcode] &= ~rbt;
         sideOcc(w) &= ~rbt;
-        m_bb[rcode] |= rb;
+        bitBoard[rcode] |= rb;
         sideOcc(w) |= rb;
     }
 
     // --- captured piece restored ---
     if (h.capSq >= 0) {
-        U64 cb = BIT(h.capSq);
-        m_bb[h.captured] |= cb;
+        U64 cb = sqToBitBoard(h.capSq);
+        bitBoard[h.captured] |= cb;
         sideOcc(!w) |= cb;
     }
 
@@ -162,7 +162,7 @@ const char* pieceLetter(int code) { // WP..WK -> P N B R Q K ; BP..BK -> p n b r
 } // namespace
 
 bool Board::setFen(const std::string& fen) {
-    for (int i = 0; i < 12; ++i) m_bb[i] = 0;
+    for (int i = 0; i < 12; ++i) bitBoard[i] = 0;
     occW = occB = occAll = 0;
     whiteToMove = true; castling = 0; epSquare = -1; halfmoveClock = 0;
     kingW = E1; kingB = E8; hist_.clear();
@@ -191,8 +191,8 @@ bool Board::setFen(const std::string& fen) {
             if (c >= '1' && c <= '8') { f += c - '0'; continue; }
             int code = pieceCode(c);
             if (code < 0 || f > 7) return false;
-            U64 b = BIT(SQ(f, r));
-            m_bb[code] |= b;
+            U64 b = sqToBitBoard(SQ(f, r));
+            bitBoard[code] |= b;
             if (isWhite(code)) occW |= b; else occB |= b;
             if (c == 'K') kingW = SQ(f, r);
             if (c == 'k') kingB = SQ(f, r);
@@ -229,9 +229,9 @@ std::string Board::toFen() const {
     for (int r = 7; r >= 0; --r) {
         int run = 0;
         for (int f = 0; f < 8; ++f) {
-            U64 b = BIT(SQ(f, r));
+            U64 b = sqToBitBoard(SQ(f, r));
             int code = -1;
-            for (int i = 0; i < 12; ++i) if (m_bb[i] & b) { code = i; break; }
+            for (int i = 0; i < 12; ++i) if (bitBoard[i] & b) { code = i; break; }
             if (code < 0) { ++run; continue; }
             if (run) { buf[o++] = '0' + run; run = 0; } // runs are at most 8: single digit
             buf[o++] = pieceLetter(code)[0];
