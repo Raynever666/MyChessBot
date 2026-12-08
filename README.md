@@ -21,14 +21,7 @@ bit:   7      6      5      4      3      2      1      0        a b c d e f g h
 
 ## Design decisions
 
-1. **Make/unmake legality filtering instead of Gigantua's pin/checkmask scheme.**
-   Pseudo-legal moves are generated (shifts + magic bitboard lookups), then each candidate is
-   played with `Board::move()` and kept iff the mover's own king is not attacked
-   (`sqAttacked` on the new position); `unmake()` restores state. This avoids the
-   notoriously subtle EP-pin / X-ray special cases of Gigantua's Movelist.hpp,
-   fits the required internal `Move`-based API (no UCI strings inside), and is
-   what real engines use for legality checks. Cost: one extra make/unmake per
-   pseudo-move — irrelevant at our scale (~34 Mnodes/s on this machine).
+1. **Pin-mask + attack-table legality filter (no make/unmake).** Pseudo-moves are generated (shifts + magic bitboard lookups), then each candidate is tested without touching board state: castling squares are pre-validated in `genCastling` and additionally rejected while the king is in check — FIDE forbids castling out of check, a latent gap the old make/unmake filter also had (a castle landing on an unattacked square would have passed); king moves require an unattacked destination once 'from' is vacated (`kingDestAttacked`: N/K/P from precomputed tables, sliders re-tested under the new occupancy); every other move takes a fast path when we are not in check, the piece is not pinned (sole blocker between an enemy slider and our king — computed once per position into `pinMask`), and it is not an EP capture. The rest get a full recheck under hypothetical post-move occupancy (`sliderAttacksSq`): no enemy slider may attack the king square, and any current non-slider checker must be captured by the move itself. Pure bitboard tests — no history-stack traffic per candidate; EP always falls to the recheck because it removes a second piece (the pawn at `to±8`).
 2. **Magic bitboards for slider attacks** (Stockfish-style, precomputed tables).
    Rook/bishop/queen attack sets come from `src/MagicTables.h`: per-square
    blocker mask + magic number with a tight shift (`64 - popcount(mask)`), flat
@@ -81,7 +74,7 @@ C:/dev/MyChessBot/
                           promo x4), knights/kings via tables, sliders via magic bitboards
                           (SLIDER_ROOK / SLIDER_BISHOP line-family flags; queen = both),
                           castling (rights + king on e1/e8 + rook present + path empty
-                          + start/pass/end squares not attacked); legality filter; perft
+                          + start/pass/end squares not attacked); genLegal pin-mask fast path + recheck; perft
   src/Uci/Uci.{h,cpp}     legacy interactive UCI stub loop from the original skeleton (unchanged)
   tools/make_magic.py     generates src/MagicTables.h (Stockfish init_magics recipe;
                           deterministic; --probe searches all 128 masks without emitting)

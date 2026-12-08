@@ -32,7 +32,7 @@ int main(int argc, char** argv) {
             return 1;
         }
         Move mv[218];
-        int n = genLegal_Prefetch(b, mv);
+        int n = genLegal(b, mv);
         uint64_t total = 0;
         for (int i = 0; i < n; ++i) {
             b.move(mv[i]);
